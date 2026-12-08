@@ -1,2 +1,4 @@
 *.png
 plots/*
+geant4_comparison/results/
+__pycache__/

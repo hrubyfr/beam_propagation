@@ -1,0 +1,25 @@
+# Configuration of the Geant4 (MCS_sim) vs Highland comparison
+
+# Directory with the MCS_sim scan output (scan.mac writes to <build>/out/)
+g4_output_dir: /home/frantisek/Software/Geant4_v11_4_2/MCS_sim-build/out
+# Material budget written by MCS_sim at /run/initialize (same geometry as the scan!)
+beamline_yaml: ${g4_output_dir}/MCS_sim_beamline.yaml
+
+file_pattern: scan_{particle}_{p}MeVc.root
+
+# Geant4 particle name in the file name -> particle name in highland.py
+particles:
+  e+: positron
+  mu+: muon
+  pi+: pion
+  proton: proton
+
+momenta_MeV_c: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
+
+# Gaussian core fits of the Geant4 distributions
+fit:
+  bins: 100               # per axis
+  range_robust_sigma: 5   # histogram half-range, in robust sigma (1.4826 MAD)
+  core_window_sigma: 2.5  # fit only bins within +- this many fitted sigma
+  iterations: 3
+  min_primaries: 1000     # fewer primaries at a plane -> no fit (NaN)

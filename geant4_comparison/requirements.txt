@@ -1,0 +1,8 @@
+# Python packages for the Geant4 vs Highland comparison (install into ../.venv)
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.6
+pyyaml>=6.0
+uproot>=5.0
+awkward>=2.0
+pytest>=7.0
