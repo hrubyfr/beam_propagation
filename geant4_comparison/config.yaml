@@ -1,9 +1,18 @@
 # Configuration of the Geant4 (MCS_sim) vs Highland comparison
 
-# Directory with the MCS_sim scan output (scan.mac writes to <build>/out/)
+# Directory with the MCS_sim output (<build>/out/)
 g4_output_dir: /home/frantisek/Software/Geant4_v11_4_2/MCS_sim-build/out
+# Subdirectory of one scan, i.e. one scintillator size (scan.mac / run_scan.sh write
+# out/scint<size>cm/). Empty string: the scan files are directly in g4_output_dir.
+scan_dir: scint15cm
 # Material budget written by MCS_sim at /run/initialize (same geometry as the scan!)
-beamline_yaml: ${g4_output_dir}/MCS_sim_beamline.yaml
+beamline_yaml: ${scan_path}/MCS_sim_beamline.yaml
+
+# Event selection:
+#   all         every primary that reaches the plane
+#   all_scints  only events whose primary entered all three scintillators
+#               (triggerAll == 1 in the 'primaries' tree)
+trigger: all
 
 file_pattern: scan_{particle}_{p}MeVc.root
 

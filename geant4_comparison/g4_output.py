@@ -21,6 +21,9 @@ from scipy import optimize
 PLANE_BRANCHES = ["eventID", "planeID", "planeZ", "trackID", "x", "y", "px", "py", "pz", "ekin"]
 FILE_RE = re.compile(r"scan_(?P<particle>.+)_(?P<p>\d+)MeVc\.root$")
 
+# Event selections (see load_primaries_at_planes)
+TRIGGERS = ("all", "all_scints")
+
 
 @dataclass
 class FitSettings:
@@ -41,16 +44,37 @@ def parse_scan_name(path: str | Path) -> tuple[str, int]:
     return m["particle"], int(m["p"])
 
 
-def load_primaries_at_planes(path: str | Path) -> dict:
+def load_primaries_at_planes(path: str | Path, trigger: str = "all") -> dict:
     """Primary (trackID 1) moving forward (pz > 0) at each scoring plane.
 
-    Returns {"n_events": int, "planes": {planeID: {"z": plane z, "x", "y", "theta_x",
-    "theta_y", "ekin": arrays}}}.
+    trigger selects the events:
+      "all"         every event
+      "all_scints"  only events whose primary entered all three scintillators
+                    (triggerAll == 1 in the 'primaries' tree). The condition uses the
+                    whole event, so it also applies at planes upstream of a station.
+
+    Returns {"n_events": all events, "n_selected": events passing the trigger,
+    "planes": {planeID: {"z": plane z, "x", "y", "theta_x", "theta_y", "ekin": arrays}}}.
     """
+    if trigger not in TRIGGERS:
+        raise ValueError(f"Unknown trigger '{trigger}', expected one of {TRIGGERS}")
     with uproot.open(path) as f:
         a = f["planes"].arrays(PLANE_BRANCHES, library="np")
-        n_events = f["primaries"].num_entries
+        prim = f["primaries"]
+        n_events = prim.num_entries
+        if trigger == "all":
+            selected = None
+            n_selected = n_events
+        else:
+            if "triggerAll" not in prim.keys():
+                raise RuntimeError(f"{Path(path).name} has no triggerAll branch: it was written "
+                                   "by an MCS_sim version without trigger information")
+            t = prim.arrays(["eventID", "triggerAll"], library="np")
+            selected = t["eventID"][t["triggerAll"] == 1]
+            n_selected = len(selected)
     sel = (a["trackID"] == 1) & (a["pz"] > 0)
+    if selected is not None:
+        sel &= np.isin(a["eventID"], selected)
     planes = {}
     for pid in np.unique(a["planeID"]):
         m = sel & (a["planeID"] == pid)
@@ -62,7 +86,7 @@ def load_primaries_at_planes(path: str | Path) -> dict:
             "theta_y": np.arctan2(a["py"][m], a["pz"][m]),
             "ekin": a["ekin"][m],
         }
-    return {"n_events": int(n_events), "planes": planes}
+    return {"n_events": int(n_events), "n_selected": int(n_selected), "planes": planes}
 
 
 # --------------------------------------------------------------------------- fitting helpers
